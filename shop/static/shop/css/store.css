@@ -225,11 +225,12 @@ h1,h2 { letter-spacing:-.03em; }
   font-display:swap;
 }
 main h1.stitched-title {
-  --edge:clamp(38px,6vw,72px);
+  --edge:clamp(38px,7vw,84px);
+  margin-inline:auto;
   position:relative;
   width:fit-content;
   max-width:100%;
-  padding:18px var(--edge) 24px;
+  padding:21px var(--edge) 27px;
   border:1px solid #cba273;
   border-radius:7px;
   outline:1.5px dashed #886b42;
@@ -241,7 +242,7 @@ main h1.stitched-title {
     linear-gradient(#61643188 50%,transparent 50%) bottom/100% 12px no-repeat,
     linear-gradient(105deg,#fff0cf,#ffedcd 60%,#f8dcb1);
   box-shadow:inset 0 0 9px #99571d29,0 3px 5px #6e381725;
-  font:400 clamp(31px,4vw,52px)/1.2 Satisfy,var(--serif);
+  font:400 clamp(35px,6vw,62px)/1.2 Satisfy,var(--serif);
   letter-spacing:normal;
   text-align:center;
   text-wrap:balance;
@@ -256,8 +257,10 @@ main h1.stitched-title {
 }
 .stitched-title::after { left:auto; right:10px; transform:scaleX(-1); }
 .stitched-title .heading-count { background:#a4401f; color:#fff8e9; margin-left:10px; }
-.result-section .stitched-title { margin-inline:auto; }
+.page-intro, .info-lead { margin-inline:auto; text-align:center; }
+.info-section > .eyebrow { text-align:center; }
+main :is(.page-intro,.info-section) > .stitched-title:first-child { margin-top:0; }
 main :is(.detail-copy,.checkout-layout,.result-section) h1.stitched-title {
   --edge:40px;
-  font-size:clamp(27px,3vw,38px);
+  font-size:clamp(29px,3.4vw,42px);
 }
