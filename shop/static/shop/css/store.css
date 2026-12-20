@@ -295,3 +295,6 @@ main h1.stitched-title:has(.title-motif) {
     margin-inline:calc(50% - 48vw);
   }
 }
+.maker-story { margin-inline:auto; }
+.maker-story p { font-size:15px; line-height:1.75; }
+.maker-story + .button { display:flex; width:fit-content; margin-inline:auto; }

@@ -1,5 +1,17 @@
 {% extends 'shop/base.html' %}{% block title %}{% if info == 'about' %}Our approach{% else %}Shipping & returns{% endif %} — Stitched Happens{% endblock %}
 {% block content %}<section class="wrap info-section">{% if info == 'about' %}
-<h1 class="stitched-title"><span class="title-motif">Our approach</span></h1><p class="info-lead">A clear, considered way to explore scrub caps for your working day.</p>
-<div class="info-columns"><div><h2>A fit for your style.</h2><p>Explore classic tie-back caps, roomier bouffant shapes, ponytail styles and streamlined stretch-fit silhouettes. Solid navy, soft teal and subtle prints give you room to choose.</p><p>Use the size and style options on each product page to compare the sample collection. Product illustrations, fabrics, sizing, stock and prices are placeholders until the final catalog is confirmed.</p><p>These samples are workwear illustrations. No sterile, protective-equipment or infection-prevention claims are made. Always follow your workplace's uniform and safety requirements.</p></div><div><h2>A transparent test store.</h2><p>This is a private prototype. Browse caps, build a bag and try sandbox checkout. No real payments are enabled and no products will ship.</p>{% if preview %}<p>This static preview saves its sample bag in your browser. It does not run the Django admin, database or payment service.</p>{% else %}<p>The running store checks prices and stock on the server and saves clearly marked test orders. Staff manage products and inventory through the protected admin. Stripe integration accepts test credentials only.</p>{% endif %}</div></div><a href="/shop/" class="button">Explore scrub caps <svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<h1 class="stitched-title"><span class="title-motif">Our approach</span></h1>
+<p class="info-lead">Stitched Happens is a one-person sewing room. I make each scrub cap by hand, with love and care in every stitch.</p>
+<div class="info-columns maker-story">
+  <div>
+    <h2>At the sewing machine</h2>
+    <p>After 30 years of sewing, the little details are still my favorite part. I take time to place the pattern so a bit of the print I love lands right up front. I give just as much attention to the seams on the inside, the ones you feel but rarely see.</p>
+  </div>
+  <div>
+    <h2>In the operating room</h2>
+    <p>I’ve also spent those 30 years working in the OR. When I sit down to sew, I think about the little things you notice on a long shift. Where do the ties sit? Is there enough room to tuck in your hair?</p>
+    <p>I hope you find a cap that fits the way you wear your hair and brings a little of your personality into the OR.</p>
+  </div>
+</div>
+<a href="/shop/" class="button">Explore scrub caps <svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
 {% else %}<span class="eyebrow">CLEAR INFORMATION, UP FRONT</span><h1 class="stitched-title">Shipping &amp; returns</h1><p class="info-lead">Sample policies for a scrub cap test store.</p><div class="info-columns"><div><h2>Demo shipping</h2><p>Sample shipping is $6, with free shipping at a $75 merchandise subtotal. Prices are in USD and demo tax is $0.00.</p><p>Shipping regions, delivery times and final rates must be confirmed before launch. This prototype does not ship products.</p></div><div><h2>Demo returns</h2><p>Return eligibility, hygiene requirements and any exclusions for worn or customized caps must be defined before launch. No final return policy is offered here.</p><p>Sandbox checkout creates test records only. This prototype does not take real payments or issue refunds.</p></div></div><a href="/shop/" class="button">Back to scrub caps <svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>{% endif %}</section>{% endblock %}
