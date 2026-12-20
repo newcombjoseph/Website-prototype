@@ -216,3 +216,4 @@ h1,h2 { letter-spacing:-.03em; }
   .site-header nav a { flex:1; min-width:0; font-size:clamp(12px,3.55vw,15px); min-height:78px; }
   .site-header nav svg { width:36px; height:31px; }
 }
+.site-header .approach-label { width:100%; text-align:center; }
