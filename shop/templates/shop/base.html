@@ -9,9 +9,10 @@
   <link rel="stylesheet" href="{% static 'shop/css/store.css' %}">
   <script src="{% static 'shop/js/store.js' %}" defer></script>
 </head>
-<body data-runtime="{% if preview %}preview{% else %}django{% endif %}" data-page="{{ page }}" data-checkout-mode="{{ checkout_mode }}">
+<body data-theme="{{ store_theme|default:'classic' }}" data-runtime="{% if preview %}preview{% else %}django{% endif %}" data-page="{{ page }}" data-checkout-mode="{{ checkout_mode }}">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="prototype-bar"><span><i></i> Private prototype</span><span>Sandbox checkout. <span class="bar-extra">No real charges.</span></span></div>
+{% if store_theme and store_theme != "classic" %}<div class="seasonal-trim" aria-hidden="true"></div>{% endif %}
 <header class="site-header wrap">
   <a class="wordmark" href="/" aria-label="Stitched Happens home"><img src="{% static 'shop/images/favicon.svg' %}" width="32" height="32" alt="">Stitched Happens</a>
   <nav aria-label="Main navigation">

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<style>.row{display:none}@media (orientation:landscape){.row{display:inline}.column{display:none}}</style>
+<defs>
+<symbol id="tile0" viewBox="0 0 60 60"><path stroke="#49603c" stroke-width="5" d="M30 21Q30 9 37 8"/><g fill="#d96a1f" stroke="#a54013" stroke-width="2"><rect x="8" y="17" width="44" height="33" rx="15"/><ellipse cx="30" cy="33" rx="12" ry="17"/></g><path fill="#372632" d="m16 32 5-8 5 8m7 0 5-8 5 8M17 36l9 2v3h5v-3l12-2q-13 18-26 0"/></symbol>
+<symbol id="tile1" viewBox="0 0 60 60"><path fill="#392739" d="M29 41Q20 32 16 41q0-12-10-20 9-4 19 5l1-8 5 6 5-6 1 8q9-9 18-5-9 7-11 20-6-9-15 0"/><path stroke="#ffc968" stroke-width="3" d="M27 29h2m4 0h2"/></symbol>
+<symbol id="tile2" viewBox="0 0 60 60"><path fill="#fffae8" stroke="#69454a" stroke-width="2" d="M12 50V29C12 2 47 2 47 29l2 21-10-6-8 6-10-6Z"/><g fill="#392739"><ellipse cx="23" cy="27" rx="3" ry="5"/><ellipse cx="36" cy="27" rx="3" ry="5"/><circle cx="30" cy="36" r="3"/></g></symbol>
+<symbol id="tile3" viewBox="0 0 60 60"><path fill="#ad5018" d="M39 9C5 6 4 53 36 50q11-1 16-11C22 49 16 17 39 9"/><path fill="#513249" d="m40 15 2 7 8 1-6 5 2 7-6-4-6 4 2-7-6-5 8-1Z"/></symbol>
+</defs>
+<use class="column" href="#tile0" y="0%" width="100%" height="25%"/>
+<use class="row" href="#tile0" x="0%" width="25%" height="100%"/>
+<use class="column" href="#tile1" y="25%" width="100%" height="25%"/>
+<use class="row" href="#tile1" x="25%" width="25%" height="100%"/>
+<use class="column" href="#tile2" y="50%" width="100%" height="25%"/>
+<use class="row" href="#tile2" x="50%" width="25%" height="100%"/>
+<use class="column" href="#tile3" y="75%" width="100%" height="25%"/>
+<use class="row" href="#tile3" x="75%" width="25%" height="100%"/>
+</svg>

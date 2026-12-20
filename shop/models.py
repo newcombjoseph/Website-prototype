@@ -141,3 +141,23 @@ class PaymentEvent(models.Model):
     order = models.ForeignKey(Order, on_delete=models.PROTECT)
     kind = models.CharField(max_length=80)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class StorefrontTheme(models.Model):
+    class Theme(models.TextChoices):
+        CLASSIC = 'classic', 'Classic (original)'
+        CHRISTMAS = 'christmas', 'Christmas'
+        HALLOWEEN = 'halloween', 'Halloween'
+        THANKSGIVING = 'thanksgiving', 'Thanksgiving'
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    theme = models.CharField(max_length=16, choices=Theme.choices, default=Theme.CLASSIC,
+                             help_text='Applies to all storefront pages until you change it again.')
+
+    class Meta:
+        verbose_name_plural = 'Storefront theme'
+        default_permissions = ('view', 'change')
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name='one_storefront_theme')]
+
+    def __str__(self):
+        return 'Stitched Happens'

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<style>.row{display:none}@media (orientation:landscape){.row{display:inline}.column{display:none}}</style>
+<defs>
+<symbol id="tile0" viewBox="0 0 60 60"><path fill="#b84a1d" d="M28 46 8 33l6-2-4-13 13 6L20 9l6 4 4-10 5 11 6-5-4 16 13-7-4 13 6 2-20 13Z"/><path stroke="#ffda93" stroke-width="2" d="M30 14v31M18 29l12 9 12-9" fill="none"/><path stroke="#754530" stroke-width="3" d="M30 43v12"/></symbol>
+<symbol id="tile1" viewBox="0 0 60 60"><g transform="rotate(24 30 30)"><path fill="#bb6b23" d="M14 24q-2 21 16 29 18-8 16-29"/><path fill="#63391e" d="M10 29q0-22 20-18l4-7 5 2-5 7q17 1 16 16Z"/><path stroke="#efba5c" stroke-width="2" stroke-dasharray="3 3" d="M15 24h30M19 19h21"/></g></symbol>
+<symbol id="tile2" viewBox="0 0 60 60"><path stroke="#625430" stroke-width="5" d="M30 20Q30 8 24 6"/><g fill="#cf6620" stroke="#954118" stroke-width="2"><rect x="7" y="17" width="46" height="32" rx="15"/><ellipse cx="30" cy="33" rx="12" ry="17" fill="#e78a2c"/></g><path fill="#5e682c" d="M29 15Q39 0 50 10q-5 11-21 5"/></symbol>
+<symbol id="tile3" viewBox="0 0 60 60"><path stroke="#835125" stroke-width="2" d="M30 13v42"/><path fill="#915117" d="M30 22Q21 14 30 4q10 10 0 18"/><path id="grain" fill="#a7771e" d="M29 29Q16 27 16 14q13 4 13 15M31 29q13-2 13-15-13 4-13 15"/><use href="#grain" y="11"/><use href="#grain" y="22"/></symbol>
+</defs>
+<use class="column" href="#tile0" y="0%" width="100%" height="25%"/>
+<use class="row" href="#tile0" x="0%" width="25%" height="100%"/>
+<use class="column" href="#tile1" y="25%" width="100%" height="25%"/>
+<use class="row" href="#tile1" x="25%" width="25%" height="100%"/>
+<use class="column" href="#tile2" y="50%" width="100%" height="25%"/>
+<use class="row" href="#tile2" x="50%" width="25%" height="100%"/>
+<use class="column" href="#tile3" y="75%" width="100%" height="25%"/>
+<use class="row" href="#tile3" x="75%" width="25%" height="100%"/>
+</svg>

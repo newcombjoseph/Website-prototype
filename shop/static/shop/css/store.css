@@ -298,3 +298,64 @@ main h1.stitched-title:has(.title-motif) {
 .maker-story { margin-inline:auto; }
 .maker-story p { font-size:15px; line-height:1.75; }
 .maker-story + .button { display:flex; width:fit-content; margin-inline:auto; }
+
+/* Seasonal fabric borders stay inside the page gutters. */
+[data-theme="christmas"] {
+  --ribbon:url("../images/christmas.svg");
+  --season-band:#294e3d;
+  --green:#992e32;
+  --paper:#fffaf0;
+  --cloth:#f1e8cf;
+}
+[data-theme="halloween"] {
+  --ribbon:url("../images/halloween.svg");
+  --season-band:#493346;
+  --green:#a03d13;
+  --paper:#fff3df;
+  --cloth:#f7d6a0;
+}
+[data-theme="thanksgiving"] {
+  --ribbon:url("../images/thanksgiving.svg");
+  --season-band:#71412a;
+  --green:#903717;
+  --paper:#fff5df;
+  --cloth:#f3d59a;
+}
+body:not([data-theme="classic"]) {
+  position:relative;
+  background-color:var(--paper);
+}
+.seasonal-trim {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+.seasonal-trim::before,.seasonal-trim::after {
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:clamp(40px,calc(50vw - 676px),76px);
+  background:var(--ribbon) center 34px / 100% 240px repeat-y var(--cloth);
+  outline:1px dashed var(--season-band);
+  outline-offset:-4px;
+}
+.seasonal-trim::after { left:auto; right:0; transform:scaleX(-1); }
+.seasonal-trim ~ .site-header nav a { --trim:var(--season-band); }
+.seasonal-trim ~ .site-header nav a:nth-child(2) { --trim:var(--green); }
+body[data-theme]:not([data-theme="classic"]) :is(.prototype-bar,.product-tag,.button:hover) {
+  background-color:var(--season-band);
+}
+body[data-theme]:not([data-theme="classic"]) :is(.bag-count,.heading-count) { background:var(--green); }
+.seasonal-trim ~ main .stitched-title { outline-color:var(--season-band); color:var(--season-band); }
+@media(max-width:1100px) {
+  .seasonal-trim {
+    position:relative;
+    height:36px;
+    background:var(--ribbon) center / 144px 36px repeat-x var(--cloth);
+    outline:1px dashed var(--season-band);
+    outline-offset:-3px;
+  }
+  .seasonal-trim::before,.seasonal-trim::after { display:none; }
+}
+body:not([data-theme="classic"]) .prototype-bar { position:relative; z-index:1; }

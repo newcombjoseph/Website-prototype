@@ -10,7 +10,7 @@ from django.utils.html import format_html
 from django.utils import timezone
 from django_otp.admin import OTPAdminSite
 from .images import prepare_image
-from .models import Product, Variant, ProductImage, Order, OrderItem, OrderEvent, StockMovement, PaymentEvent
+from .models import StorefrontTheme, Product, Variant, ProductImage, Order, OrderItem, OrderEvent, StockMovement, PaymentEvent
 from .services import release_order, ship_order
 
 site = OTPAdminSite(name='store_admin')
@@ -255,3 +255,16 @@ for model, columns, search in [
     site.register(model, type(f'{model.__name__}Admin', (ReadOnlyAdmin,), {
         'list_display': columns, 'search_fields': search,
     }))
+
+
+@admin.register(StorefrontTheme, site=site)
+class StorefrontThemeAdmin(admin.ModelAdmin):
+    list_display = ('__str__', 'theme')
+    list_editable = ('theme',)
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

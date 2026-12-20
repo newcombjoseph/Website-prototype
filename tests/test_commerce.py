@@ -201,6 +201,22 @@ class AdminSecurityTests(TestCase):
         session['otp_device_id'] = device.persistent_id
         session.save()
 
+    def test_storefront_theme_switch(self):
+        self.verified_login()
+        url = '/admin/shop/storefronttheme/'
+        self.assertContains(self.client.get(url, secure=True), 'Thanksgiving')
+        self.assertContains(self.client.get('/', secure=True), 'data-theme="classic"')
+        for theme in ('christmas', 'halloween', 'thanksgiving', 'classic'):
+            response = self.client.post(url, {
+                'form-TOTAL_FORMS': '1', 'form-INITIAL_FORMS': '1',
+                'form-0-id': '1', 'form-0-theme': theme, '_save': 'Save',
+            }, secure=True)
+            self.assertEqual(response.status_code, 302)
+            for path in ('/', '/shop/', '/cart/', '/about/'):
+                page = self.client.get(path, secure=True)
+                self.assertContains(page, f'data-theme="{theme}"')
+                self.assertContains(page, 'class="seasonal-trim"', count=int(theme != 'classic'))
+
     def test_password_only_session_cannot_enter_admin(self):
         self.client.force_login(self.user)
         response = self.client.get('/admin/', secure=True)
