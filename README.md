@@ -22,6 +22,8 @@ python scripts/local.py manage createsuperuser
 python scripts/local.py manage enroll_admin YOUR_USERNAME
 ```
 
+To try Stripe test payments locally, run `python scripts/local.py stripe` and paste a Stripe test key at the hidden prompt; see the [Windows guide](docs/WINDOWS_SETUP.md#try-stripe-test-payments-optional).
+
 Use individual staff accounts, strong passwords and authenticator codes. No default accounts or credentials are included. Never share the private authenticator setup URI or recovery codes. Existing accounts/MFA are preserved by setup. See the [Windows guide](docs/WINDOWS_SETUP.md) for pulling updates after editing your local Compose port.
 
 Uploads use local `media/` in development and private S3 in production. Django does not load `.env` or `.local/development.json` on its own; use the helper's `manage` command or explicitly configure environment variables for manual commands.
