@@ -1,13 +1,48 @@
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 2m
+		}
+	}
+}
+
 {$APP_HOST} {
-    # Caddy obtains a certificate only for an existing, authorized hostname.
-    # Django's owner password gate protects every page and asset.
-    reverse_proxy django:8000 {
-        header_up X-Forwarded-Proto {scheme}
-    }
-    header {
-        X-Robots-Tag "noindex, nofollow, noarchive"
-        X-Content-Type-Options "nosniff"
-        Referrer-Policy "same-origin"
-        -Server
-    }
+	# Caddy obtains a certificate only for an existing, authorized hostname.
+	# Django's owner password gate protects every page and asset.
+
+	# Django has few threads, so a request must arrive in full before it takes one.
+	# max_size alone is not enough: a body that stalls just past it still reaches
+	# Django. Declared sizes over the limit are therefore refused first.
+	route {
+		@pictures path /admin/shop/product/*
+		handle @pictures {
+			@over25MB header_regexp Content-Length ^0*([3-9]\d{7}|2[5-9]\d{6}|[1-9]\d{8,})$
+			error @over25MB 413
+			request_body {
+				max_size 25MB
+			}
+			reverse_proxy django:8000 {
+				request_buffers 26MB
+				header_up X-Forwarded-Proto {scheme}
+			}
+		}
+		handle {
+			@over1MB header_regexp Content-Length ^0*[1-9]\d{6,}$
+			error @over1MB 413
+			request_body {
+				max_size 1MB
+			}
+			reverse_proxy django:8000 {
+				request_buffers 2MB
+				header_up X-Forwarded-Proto {scheme}
+			}
+		}
+	}
+	header {
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+	}
 }

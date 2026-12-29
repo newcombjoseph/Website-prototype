@@ -40,6 +40,13 @@ X_FRAME_OPTIONS = 'DENY'
 # Enable only behind the shipped Caddy reverse proxy, which overwrites this header.
 if os.environ.get('TRUST_HTTPS_PROXY', 'false').lower() == 'true':
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    # Proxies in front of the app that append to X-Forwarded-For: 1 for Caddy or a
+    # load balancer alone, 2 for CloudFront plus a load balancer.
+    TRUSTED_PROXY_COUNT = int(os.environ.get('TRUSTED_PROXY_COUNT', '1'))
+    if TRUSTED_PROXY_COUNT < 1:
+        raise ImproperlyConfigured('TRUSTED_PROXY_COUNT must be at least 1.')
+else:
+    TRUSTED_PROXY_COUNT = 0
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STORAGES = {'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
@@ -52,6 +59,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 PRIVATE_ACCESS_REQUIRED = os.environ.get('PRIVATE_ACCESS_REQUIRED', 'true').lower() == 'true'
 PRIVATE_USERNAME = os.environ.get('PRIVATE_USERNAME', '')
 PRIVATE_PASSWORD_HASH = os.environ.get('PRIVATE_PASSWORD_HASH', '')
+# Wrong preview passwords allowed per visitor, counted separately by each web worker.
+PRIVATE_FAILURE_LIMIT = 10
+PRIVATE_FAILURE_WINDOW = 15 * 60
+CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'OPTIONS': {'MAX_ENTRIES': 10000}}}
 CHECKOUT_MODE = os.environ.get('CHECKOUT_MODE', 'simulated')
 if CHECKOUT_MODE not in ('simulated', 'stripe_test'):
     raise ImproperlyConfigured('Only simulated and stripe_test checkout are allowed. Live payments are disabled.')
@@ -85,9 +96,12 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = timedelta(minutes=30)
-AXES_LOCKOUT_PARAMETERS = ['username', 'ip_address']
+# Lock out the visitor, never the account: otherwise anyone who knows a username
+# can keep that person out. Stolen passwords still need an authenticator code.
+AXES_LOCKOUT_PARAMETERS = ['ip_address']
+AXES_CLIENT_IP_CALLABLE = 'shop.client_ip.client_ip'
 AXES_RESET_ON_SUCCESS = True
-# No forwarded IP headers are trusted implicitly. Configure the edge to rate-limit too.
+# Forwarded addresses are used only with TRUST_HTTPS_PROXY. Configure the edge to rate-limit too.
 OTP_TOTP_ISSUER = 'Fieldform store admin'
 OTP_TOTP_THROTTLE_FACTOR = 2
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
