@@ -1,8 +1,10 @@
 import base64
 import hmac
 from django.conf import settings
+from django.core.cache import cache
 from django.contrib.auth.hashers import check_password
 from django.http import HttpResponse
+from .client_ip import client_ip
 
 
 class PrivateAccessMiddleware:
@@ -13,8 +15,15 @@ class PrivateAccessMiddleware:
     def __call__(self, request):
         if settings.PRIVATE_ACCESS_REQUIRED and request.path != '/payments/stripe/webhook/':
             allowed = False
+            credentials = request.headers.get('Authorization', '')
+            failures = f'preview-gate:{client_ip(request)}'
+            # Checked before hashing, so blocked guesses cannot use up the CPU either.
+            if credentials and cache.get(failures, 0) >= settings.PRIVATE_FAILURE_LIMIT:
+                return HttpResponse('Too many attempts. Try again later.', status=429,
+                                    headers={'Retry-After': str(settings.PRIVATE_FAILURE_WINDOW),
+                                             'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'})
             try:
-                scheme, value = request.headers.get('Authorization', '').split(' ', 1)
+                scheme, value = credentials.split(' ', 1)
                 username, password = base64.b64decode(value, validate=True).decode().split(':', 1)
                 allowed = (scheme.lower() == 'basic' and bool(settings.PRIVATE_USERNAME) and
                            bool(settings.PRIVATE_PASSWORD_HASH) and
@@ -23,6 +32,12 @@ class PrivateAccessMiddleware:
             except (ValueError, TypeError, UnicodeDecodeError):
                 pass
             if not allowed:
+                if credentials:
+                    cache.add(failures, 0, settings.PRIVATE_FAILURE_WINDOW)
+                    try:
+                        cache.incr(failures)
+                    except ValueError:
+                        pass  # The window ended between the two calls.
                 return HttpResponse('Private prototype. Owner access required.', status=401,
                                     headers={'WWW-Authenticate': 'Basic realm="Fieldform private prototype", charset="UTF-8"',
                                              'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'})
