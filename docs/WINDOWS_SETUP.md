@@ -65,6 +65,28 @@ That command starts PostgreSQL if needed and loads your saved local settings. No
 
 After pulling changes that add migrations, rerun `scripts/local.py setup`. It is repeatable and preserves existing products, stock, orders, staff accounts and the stable secret. It adds missing sample caps and archives untouched household examples, while preserving edits to product details, prices and inventory. PostgreSQL data lives in the existing Compose volume. Do not use `docker compose down -v` unless you deliberately intend to delete that development data.
 
+## Try Stripe test payments (optional)
+
+No real money moves, and live keys are refused.
+
+1. In the Stripe Dashboard, open your sandbox (test mode) and copy its **secret key**, which starts with `sk_test_`. Never paste it into chat, code or GitHub.
+2. Save it privately, then start the store. The prompts hide what you paste. Press Enter to skip the webhook secret for now:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/local.py stripe
+.\.venv\Scripts\python.exe scripts/local.py run
+```
+
+3. Open `http://localhost:8000` (not `127.0.0.1`, or checkout cannot find your bag on return). Pay with card `4242 4242 4242 4242`, any future expiry date and any CVC. The order appears as paid in the admin.
+
+To also test webhooks, install the Stripe CLI, run `stripe login`, then keep this running in a second window. It prints a `whsec_` secret; run `scripts/local.py stripe` again to save it, then restart the store:
+
+```powershell
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,checkout.session.async_payment_failed --forward-to http://localhost:8000/payments/stripe/webhook/
+```
+
+`scripts/local.py stripe --off` removes the saved keys and returns to simulated checkout.
+
 ## Troubleshooting
 
 - **Docker engine / named pipe error:** open Docker Desktop, select Linux containers and wait for the engine.
@@ -80,7 +102,7 @@ After pulling changes that add migrations, rerun `scripts/local.py setup`. It is
 .\.venv\Scripts\python.exe scripts/local.py manage expire_reservations
 ```
 
-Tests run deployment checks and the existing suites using a disposable PostgreSQL test database. The local Docker role can create test databases; the production application role should not have that permission. Test checkout never uses live Stripe credentials. Run `expire_reservations` periodically to release abandoned simulated reservations after 35 minutes.
+Tests run deployment checks and the existing suites using a disposable PostgreSQL test database. The local Docker role can create test databases; the production application role should not have that permission. Test checkout never uses live Stripe credentials. Run `expire_reservations` periodically to settle abandoned reservations after 35 minutes; Stripe test orders are settled by asking Stripe.
 
 AWS production setup remains separate; see [AWS deployment](../deploy/AWS.md). This local helper neither provisions AWS nor creates a production database.
 

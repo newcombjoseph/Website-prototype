@@ -42,7 +42,7 @@ Payment amounts, purchased items and financial status cannot be edited directly.
 
 - Mark selected **paid test orders** shipped. Add tracking before using the action.
 - Cancel unpaid **simulated** orders and return reserved stock.
-- For Stripe test orders, expire the checkout session in Stripe; its verified expiration notification returns stock. Do not manually return that stock while payment is still possible.
+- Stripe test orders return their stock when the customer cancels, or when `expire_reservations` runs after the 35-minute window. To end one sooner, expire the checkout session in Stripe; its verified expiration notification returns stock. Do not manually return that stock while payment is still possible.
 
 The order history and inventory movements are also available as read-only records. Catalog staff can edit products and inventory; order staff can view orders and use permitted fulfillment actions. Only the owner should manage staff accounts and permissions. Staff actions are attributed to their individual accounts; infrastructure-level database access is outside this application audit trail.
 

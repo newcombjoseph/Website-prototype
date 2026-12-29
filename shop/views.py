@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+import stripe
 from django.conf import settings
 from django.core import signing
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
@@ -5,10 +7,10 @@ from django.shortcuts import render, redirect
 from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import ensure_csrf_cookie
 from .catalog import PRODUCTS, BY_ID, cart_summary, product_cards, order_receipt
+from . import payments
 from .models import Order
 from .services import reserve_order, release_order, mark_paid, handle_payment_event, StockError
 from django.views.decorators.csrf import csrf_exempt
-from django.db import transaction
 import logging
 logger = logging.getLogger(__name__)
 
@@ -89,21 +91,58 @@ def checkout(request):
     return render(request, 'shop/checkout.html', {'page': 'checkout'})
 
 
+SANDBOX_UNAVAILABLE = 'Sandbox checkout is unavailable. Your reservation is saved; retry this checkout.'
+
+
+def checkout_error(request, message, status):
+    return render(request, 'shop/checkout.html', {'page': 'checkout', 'checkout_error': message}, status=status)
+
+
+def current_order(request):
+    order_id = request.session.get('checkout_order')
+    return Order.objects.filter(pk=order_id).first() if order_id else None
+
+
+def stripe_paid(order):
+    return order.mode == 'stripe_test' and order.status in (Order.Status.PAID, Order.Status.SHIPPED)
+
+
+def complete_url(order):
+    return '/checkout/complete/?' + urlencode({'session_id': order.stripe_session_id})
+
+
 @require_POST
 def checkout_start(request):
     cart = request.session.get('cart', {})
     if not cart:
         return redirect('cart')
     # Reuse the same immutable reservation on retries, rather than reserving twice.
-    order_id = request.session.get('checkout_order')
-    order = Order.objects.filter(pk=order_id, status=Order.Status.PENDING).first() if order_id else None
-    if order and (request.session.get('checkout_snapshot') != cart or order.mode != settings.CHECKOUT_MODE):
-        return render(request, 'shop/checkout.html', {'page': 'checkout', 'checkout_error': 'An earlier checkout is still pending. Finish or expire it before starting a different checkout.'}, status=409)
+    order = current_order(request)
+    if order and order.status == Order.Status.PENDING:
+        unchanged = request.session.get('checkout_snapshot') == cart and order.mode == settings.CHECKOUT_MODE
+        try:
+            if not unchanged:
+                payments.close_order(order)
+            elif order.stripe_session_id:
+                session = payments.sync_order(order)
+                if order.status == Order.Status.PENDING and session.url:
+                    return redirect(session.url)
+        except (stripe.StripeError, payments.UnsafeSession, ValueError) as exc:
+            logger.error('Could not settle earlier checkout for order %s: %s', order.pk, type(exc).__name__)
+            return checkout_error(request, SANDBOX_UNAVAILABLE, 502)
+        if order.status == Order.Status.PENDING and not unchanged:
+            return checkout_error(request, 'An earlier checkout is still pending. Finish or cancel it before starting a different checkout.', 409)
+    if order and stripe_paid(order):
+        # Paid, but the customer never saw the confirmation. Do not sell it twice.
+        return redirect(complete_url(order))
+    if order and order.status != Order.Status.PENDING:
+        order = None
+    fresh = order is None
     if not order:
         try:
             order = reserve_order(cart, settings.CHECKOUT_MODE)
         except StockError as exc:
-            return render(request, 'shop/checkout.html', {'page': 'checkout', 'checkout_error': str(exc)}, status=409)
+            return checkout_error(request, str(exc), 409)
         request.session['checkout_order'] = str(order.pk)
         request.session['checkout_snapshot'] = cart.copy()
         # Persist ownership before calling the external provider. Retrying the same
@@ -112,29 +151,21 @@ def checkout_start(request):
     if order.mode == 'simulated':
         token = signing.dumps({'order': str(order.pk), 'session': request.session.session_key}, salt='demo-checkout')
         return redirect('/checkout/complete/?demo=' + token)
-    import stripe
-    client = stripe.StripeClient(settings.STRIPE_SECRET_KEY)
-    items = [{'price_data': {'currency': order.currency, 'unit_amount': item.unit_price,
-             'product_data': {'name': f'{item.product_name} / {item.size} / {item.style}'}}, 'quantity': item.quantity} for item in order.items.all()]
-    if order.shipping:
-        items.append({'price_data': {'currency': order.currency, 'unit_amount': order.shipping,
-                      'product_data': {'name': 'Demo shipping'}}, 'quantity': 1})
     try:
-        session = client.v1.checkout.sessions.create(params={'mode': 'payment', 'line_items': items,
-            'payment_method_types': ['card'], 'shipping_address_collection': {'allowed_countries': ['US']},
-            'expires_at': int(order.expires_at.timestamp()),
-            'success_url': settings.PUBLIC_ORIGIN + '/checkout/complete/?session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url': settings.PUBLIC_ORIGIN + '/checkout/cancel/',
-            'client_reference_id': str(order.pk)}, options={'idempotency_key': 'fieldform-test-' + str(order.pk)})
-    except stripe.StripeError:
-        return render(request, 'shop/checkout.html', {'page': 'checkout', 'checkout_error': 'Sandbox checkout is unavailable. Your reservation is saved; retry this checkout.'}, status=502)
-    if session.livemode or not session.url or not session.url.startswith('https://checkout.stripe.com/'):
+        session = payments.open_session(order)
+    except payments.UnsafeSession:
         logger.error('Unsafe Stripe checkout response blocked for order %s', order.pk)
         return HttpResponse('Unsafe checkout response blocked.', status=502)
-    with transaction.atomic():
-        locked = Order.objects.select_for_update().get(pk=order.pk)
-        locked.stripe_session_id = session.id
-        locked.save(update_fields=['stripe_session_id'])
+    except stripe.StripeError as exc:
+        # Log the kind of failure only; provider messages can echo parts of a key.
+        logger.error('Stripe checkout failed for order %s: %s', order.pk, type(exc).__name__)
+        refused = (stripe.InvalidRequestError, stripe.AuthenticationError, stripe.PermissionError)
+        if isinstance(exc, stripe.InvalidRequestError) or (fresh and isinstance(exc, refused)):
+            # Definitely no session exists, so do not hold stock for one.
+            release_order(order.pk)
+            request.session.pop('checkout_order', None)
+            return checkout_error(request, 'Sandbox checkout is unavailable. Nothing was reserved or charged.', 502)
+        return checkout_error(request, SANDBOX_UNAVAILABLE, 502)
     return redirect(session.url)
 
 
@@ -152,9 +183,15 @@ def checkout_complete(request):
         except (signing.BadSignature, ValueError):
             return redirect('checkout')
     else:
-        # Provider notifications, never browser return parameters, authorize payment.
-        if request.GET.get('session_id') != order.stripe_session_id:
+        # Stripe's webhook or its API authorizes payment, never browser return parameters.
+        if not order.stripe_session_id or request.GET.get('session_id') != order.stripe_session_id:
             return redirect('checkout')
+        if order.status == Order.Status.PENDING and payments.configured():
+            # Customers often return before the webhook arrives, so ask Stripe directly.
+            try:
+                payments.sync_order(order)
+            except (stripe.StripeError, ValueError) as exc:
+                logger.error('Could not confirm Stripe payment for order %s: %s', order.pk, type(exc).__name__)
         if order.status not in (Order.Status.PAID, Order.Status.SHIPPED):
             return render(request, 'shop/payment_pending.html', {'page': 'checkout'}, status=202)
     if request.session.get('cart', {}) == request.session.get('checkout_snapshot'):
@@ -167,7 +204,6 @@ def checkout_complete(request):
 @csrf_exempt
 @require_POST
 def stripe_webhook(request):
-    import stripe
     if not settings.STRIPE_WEBHOOK_SECRET:
         return HttpResponse('Webhook is not configured.', status=503)
     if len(request.body) > 1024 * 1024:
@@ -192,10 +228,17 @@ def stripe_webhook(request):
 
 
 def checkout_cancel(request):
-    order_id = request.session.get('checkout_order')
-    order = Order.objects.filter(pk=order_id, mode='simulated').first() if order_id else None
-    if order and release_order(order.pk):
-        request.session.pop('checkout_order', None)
+    order = current_order(request)
+    if order and order.status == Order.Status.PENDING:
+        try:
+            payments.close_order(order)
+        except (stripe.StripeError, payments.UnsafeSession, ValueError) as exc:
+            # Keep the reservation: the customer can retry and expire_reservations will settle it.
+            logger.error('Could not cancel Stripe checkout for order %s: %s', order.pk, type(exc).__name__)
+        if stripe_paid(order):
+            return redirect(complete_url(order))
+        if order.status != Order.Status.PENDING:
+            request.session.pop('checkout_order', None)
     return render(request, 'shop/cancel.html', {'page': 'cancel'})
 
 

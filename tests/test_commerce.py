@@ -343,6 +343,14 @@ class AdditionalSecurityTests(TestCase):
                 with patch.dict(settings.DATABASES, {'default': {'ENGINE': 'django.db.backends.postgresql', 'HOST': 'example.rds.amazonaws.com', 'OPTIONS': {'sslmode': 'require'}}}):
                     self.assertIn('shop.E004', {e.id for e in production_checks(None)})
 
+    def test_production_checks_reject_public_simulated_checkout(self):
+        from shop.checks import production_checks
+        import os
+        with patch.dict(os.environ, {'APP_ENV': 'production'}):
+            for mode, private, blocked in [('simulated', False, True), ('simulated', True, False), ('stripe_test', False, False)]:
+                with self.subTest(mode=mode, private=private), override_settings(CHECKOUT_MODE=mode, PRIVATE_ACCESS_REQUIRED=private):
+                    self.assertEqual('shop.E009' in {e.id for e in production_checks(None)}, blocked)
+
     @override_settings(STRIPE_WEBHOOK_SECRET='local-test-only-signature-secret')
     def test_actual_signature_verification_rejects_forged_payload(self):
         import hashlib

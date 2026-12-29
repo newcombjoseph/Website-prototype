@@ -87,6 +87,25 @@ def mark_paid(order_id, session=None):
 
 
 @transaction.atomic
+def link_session(order_id, session_id):
+    order = Order.objects.select_for_update().get(pk=order_id)
+    if order.stripe_session_id not in (None, session_id):
+        raise ValueError('Unexpected checkout session for this order.')
+    order.stripe_session_id = session_id
+    order.save(update_fields=['stripe_session_id'])
+
+
+def apply_session(order_id, session, released_status=Order.Status.EXPIRED):
+    """Record a session fetched directly from Stripe with the store's own key."""
+    if session.get('payment_status') == 'paid':
+        mark_paid(order_id, session)
+    elif session.get('status') == 'expired':
+        if session.get('livemode') is not False or session.get('client_reference_id') != str(order_id):
+            raise ValueError('Checkout session does not match the stored order.')
+        release_order(order_id, released_status)
+
+
+@transaction.atomic
 def handle_payment_event(event):
     session = event['data']['object']
     try:

@@ -74,3 +74,28 @@ class LocalDatabaseSetupTests(SimpleTestCase):
         self.assertEqual(env['DJANGO_DEBUG'], 'false')
         self.assertEqual(env['PRIVATE_ACCESS_REQUIRED'], 'true')
         self.assertEqual(env['PUBLIC_ORIGIN'], 'https://localhost')
+
+    def test_stripe_keys_are_saved_privately_and_never_printed(self):
+        local.save_settings(self.settings)
+        output = io.StringIO()
+        with patch.object(local.getpass, 'getpass', side_effect=['sk_test_example_only', 'whsec_example_only']), contextlib.redirect_stdout(output):
+            self.assertEqual(local.main(['stripe']), 0)
+        self.assertNotIn('example_only', output.getvalue())
+        data = local.load_settings()
+        self.assertEqual({k: data[k] for k in self.settings}, self.settings)
+        env = local.environment(data)
+        self.assertEqual((env['CHECKOUT_MODE'], env['STRIPE_SECRET_KEY'], env['STRIPE_WEBHOOK_SECRET']),
+                         ('stripe_test', 'sk_test_example_only', 'whsec_example_only'))
+        self.assertEqual(local.environment(data, testing=True)['STRIPE_SECRET_KEY'], '')
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(local.main(['stripe', '--off']), 0)
+        self.assertEqual(local.load_settings(), self.settings)
+
+    def test_live_or_mistyped_stripe_keys_are_refused(self):
+        local.save_settings(self.settings)
+        for answers in (['sk_live_example_only'], ['pk_test_example_only'], ['sk_test_example_only', 'wrong']):
+            error = io.StringIO()
+            with patch.object(local.getpass, 'getpass', side_effect=answers), contextlib.redirect_stderr(error):
+                self.assertEqual(local.main(['stripe']), 1)
+            self.assertNotIn('example_only', error.getvalue())
+            self.assertEqual(local.load_settings(), self.settings)

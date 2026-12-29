@@ -20,6 +20,7 @@ def production_checks(app_configs, **kwargs):
         require(options.get('sslmode') == 'verify-full' and bool(options.get('sslrootcert')), 'RDS requires sslmode=verify-full and the AWS RDS CA bundle in sslrootcert.', 'E004')
     if settings.CHECKOUT_MODE == 'stripe_test':
         require(bool(settings.STRIPE_WEBHOOK_SECRET), 'Stripe checkout requires STRIPE_WEBHOOK_SECRET.', 'E005')
+    require(settings.CHECKOUT_MODE != 'simulated' or settings.PRIVATE_ACCESS_REQUIRED, 'Simulated checkout marks orders paid without payment; use it only behind the private preview gate.', 'E009')
     require(settings.PUBLIC_ORIGIN.startswith('https://'), 'Production requires an HTTPS PUBLIC_ORIGIN.', 'E006')
     require(settings.ALLOWED_HOSTS and '*' not in settings.ALLOWED_HOSTS, 'Set explicit production DJANGO_ALLOWED_HOSTS.', 'E007')
     if settings.PRIVATE_ACCESS_REQUIRED:

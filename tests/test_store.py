@@ -109,7 +109,7 @@ class BrowsingAndCartTests(TestCase):
             self.assertEqual(self.post('/checkout/start/').status_code,502)
             stripe_client.return_value.v1.checkout.sessions.create.return_value=SimpleNamespace(id='cs_test_demo',url='https://checkout.stripe.com/c/pay/cs_test_demo',livemode=False)
             self.post('/checkout/start/')
-            stripe_client.return_value.v1.checkout.sessions.retrieve.return_value=SimpleNamespace(payment_status='unpaid')
+            stripe_client.return_value.v1.checkout.sessions.retrieve.return_value={'status':'open','payment_status':'unpaid'}
             self.assertEqual(self.client.get('/checkout/complete/?session_id=cs_test_demo',secure=True).status_code,202)
             self.assertEqual(self.client.session['cart'],{str(self.ids[0]):1})
 
